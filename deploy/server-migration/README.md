@@ -34,6 +34,7 @@ write into a git checkout; `.gitignore` is a second guard).
 | `new-server/add-project.sh` | Adds a project (PSS) as its own slim stack: containers, secrets, nginx, backups, health checks |
 | `new-server/stack-template/` | That slim stack: database, REST, gateway, edge functions |
 | `new-server/restore-public.sh` | Restores a dump with table permissions intact (a plain restore re-opens them) |
+| `new-server/restore-photos.sh` | Puts PSS ID photos back after `restore-public.sh` (the dumps leave the photo bytes out; each photo is saved once in `~/backups/photos` and R2 `photos/`) |
 | `new-server/backup-nightly.sh`, `healthcheck.sh`, `restore-test.sh`, `crontab.deploy`, `ops.env.example` | Backups (every 6 h with an off-server copy, else daily), 5-minute health checks, a weekly database-size line and a monthly restore test for every project |
 | `new-server/projects/alpenglow-global.conf`, `new-server/projects/pss.conf` | Each project's entry for those scripts (PSS: alerts to its owner, keep-warm call) |
 | `new-server/setup-r2.sh` | Sets up the off-server backup copy in Cloudflare R2 (keys typed on the server, never stored in git) |

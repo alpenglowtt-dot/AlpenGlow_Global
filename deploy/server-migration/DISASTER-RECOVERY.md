@@ -69,8 +69,13 @@ since 22:30 server time the night before.
 
    cd ~/projects/pss/backend && docker compose up -d
    ~/ops/restore-public.sh pss-db <date>/pss/public.sql.gz
+   rclone copy "$RCLONE_REMOTE/photos" ~/backups/photos   # every saved ID photo (encrypted)
+   ~/ops/restore-photos.sh pss-db <date>/pss
    docker compose restart rest functions
    ```
+   The PSS dumps carry no ID photo bytes (since 6 Dec 2026): `restore-photos.sh`
+   puts the photo rows back from `<date>/pss/id_proofs.csv.gz` and the photos
+   from `~/backups/photos/pss/<id>.gpg`, in one transaction.
    Compare each against its `<date>/<project>/row-counts.txt`, and the
    permissions the script prints against the runbook's table. Both
    restores were rehearsed on 26 Oct 2026 with matching counts.

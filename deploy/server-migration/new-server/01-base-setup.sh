@@ -169,7 +169,7 @@ systemctl enable --now unattended-upgrades
 
 step "ops scripts (backups, health checks)"
 install -d -m 700 -o deploy -g deploy /home/deploy/ops /home/deploy/ops/state /home/deploy/backups
-for f in backup-nightly.sh healthcheck.sh restore-public.sh restore-test.sh; do
+for f in backup-nightly.sh healthcheck.sh restore-public.sh restore-photos.sh restore-test.sh; do
   install -m 750 -o deploy -g deploy "$KIT/$f" "/home/deploy/ops/$f"
 done
 install -m 640 -o deploy -g deploy "$KIT/crontab.deploy" /home/deploy/ops/crontab.deploy
