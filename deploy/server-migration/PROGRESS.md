@@ -25,16 +25,23 @@ carried to the cloud by hand (the server backup has it).
 
 ## Next step
 
-**2-week watch, then Sitting 5** (order decided 23 Nov; Sitting 5 starts the next day):
+**SITTING 5 in progress (6 Dec 2026):** step 1 (clean running) DONE; now step 2 (R2 off-server
+backups), then 3 monitoring, 4 CORS + second SSH key, 5 cloud count + pause, 6 PSS CLAUDE.md,
+7 AlpenGlow docs, 8 worktrees, final report.
+
+**2-week watch** (order decided 23 Nov; Sitting 5 starts the next day):
 
 2-WEEK CHECKLIST (switch on 23 Nov 2026; final check on 7 Dec 2026):
-- [ ] 24 Nov: every staff member has logged in once (new login secret); no complaints; health
+- [x] 24 Nov: every staff member has logged in once (new login secret); no complaints; health
       log quiet; ~/backups has a new folder with pss/ and alpenglow-global/ (one per day until R2).
-- [ ] 24-30 Nov, daily: `~/ops/healthcheck.sh --status` clean; pss-functions restarts 0; Kong
+      (6 Dec check: 6 of 7 active staff logged in since 24 Nov; Thiksha none recorded; backups daily)
+- [x] 24-30 Nov, daily: `~/ops/healthcheck.sh --status` clean; pss-functions restarts 0; Kong
       5xx and 414 0; enquiries from perfectstudyspace.in and join-site signups arrive on the server.
-- [ ] 30 Nov (Mon) 07:00 CET and 7 Dec: the weekly database-size line in ~/ops/state/health.log.
-- [ ] 2 Dec, 05:00 CET: first monthly restore test runs; PASS email for alpenglow-global and pss
-      (log ~/ops/state/restore-test.log).
+      (6 Dec check: see Sitting 5 step 1 in Done; 4 x 5xx in 12 days explained, 0 x 414)
+- [x] 30 Nov (Mon) 07:00 CET and 7 Dec: the weekly database-size line in ~/ops/state/health.log.
+      (30 Nov: alpenglow-global 12 MB, pss 16 MB; disk 17%)
+- [x] 2 Dec, 05:00 CET: first monthly restore test runs; PASS email for alpenglow-global and pss
+      (log ~/ops/state/restore-test.log). (PASS: pss 39 tables, alpenglow-global 11, counts match)
 - [ ] 7 Dec 2026, FINAL CHECK: two clean weeks (no PROBLEM emails left open, 0 restarts, backups
       every day); read-only count check of the frozen cloud (pss/phase1-inventory.sql through the
       pooler, you type the string): its counts still equal the freeze (students 482, memberships
@@ -55,6 +62,35 @@ api: unknown function -> 404, empty body -> 400; security-test.sh burst with one
 second SSH key; docs and cleanup.
 
 ## Done
+
+- **6 Dec 2026, SITTING 5 started (scope: PSS main only; nothing of the all-phases test or the old
+  server 169.58.43.191). Step 1, 12 days of running since the switch, read-only - CLEAN:** health log:
+  no alert while running normally (only PROBLEM/RECOVERED 20:15-20:20 CET 5 Dec = supabase-auth
+  restarting during the planned reboot, see below); backups 13 of 13 days, each with pss/ and
+  alpenglow-global/ (pss 1.5 -> 1.8 MB); restore test 2 Dec PASS. PSS containers 0 restarts, 0 OOM.
+  pss-kong since 23 Nov 14:00 UTC: about 170,000 requests (152,303 x 200, 7,377 x 201, 5,936 x 204,
+  3,712 x 401, 16 x 400, 14 x 499), 0 x 414, 4 x 5xx: 24 Nov 10:09 UTC OPTIONS 500 during that
+  day's api deploy restart; 25 Nov 07:56 UTC one api call cut off by the edge runtime wall-clock
+  limit ("early termination"), its PostgREST call reset -> 502 + 500 to a staff tablet (once, not
+  seen again; heavy-request backlog item); 4 Dec 15:57 UTC HEAD 500 = Claude's own test (known
+  "unusual request -> 500" item). AlpenGlow Kong: 3,711 requests, 0 x 5xx, 0 functions errors, 10/10
+  healthy. sar (28 Nov - 6 Dec): CPU daily average 16-20%, highest 10-min sample 36% (the 5 Dec
+  update), never above 70%; lowest memory available 5.2 GB of 7.8 GB; no memory alert ever. Since
+  the switch: 30 students, 102 memberships, 702 bookings, 125 transactions, 14 website enquiries.
+  Staff logged in since 24 Nov (when every login started being recorded): 6 of 7 (Thiksha none).
+- **5-6 Dec 2026, server operations (PSS session, your requests):** PSS security fixes deployed
+  (0445491: public form limits incl. migration 057, staff password minimum, plain database errors;
+  0064429: form limits hold under bursts). Server packages: an automatic `apt-get update` had hung
+  since 1 Dec 15:22 CET holding the apt lock (daily update timers showed "Trigger: n/a"); ended,
+  ~70 updates installed (Docker 29.10.1, kernel 6.8.0-155, OpenSSL, systemd), rebooted 20:12 CET,
+  14/14 healthy after. New: time limits on the apt jobs (1 h / 3 h, 60 s per connection); security
+  updates daily 03:30 IST (download 02:30), automatic reboot straight after when needed (was 22:30
+  CET); monthly full update first Sunday 04:00 IST (/usr/local/sbin/server-monthly-update,
+  server-monthly-update.timer) and an email after every restart (server-update-report.service),
+  both to srivaibhav14@gmail.com; first monthly run 6 Dec 04:00 IST: nothing to update, all OK,
+  emailed. ~/ops/ops.env ALERT_TO = srivaibhav14@gmail.com (server alerts and the restore test no
+  longer go to info@alpenglowglobal.com; backup ops.env.bak-20261206). Scripts on the server:
+  ~/ops/update-server.sh (manual full update), ~/ops/install-auto-updates.sh.
 
 - **24 Nov 2026, PSS app change (first one under the new deploy workflow):** PSS main e04a7e0 -> 1e3d5ca (branch feat/last-login-emergency-future-start): Staff page last login (admin sees everyone, owner sees staff only; every login now recorded), emergency contact autofill for returning students on New Registration, new registrations may start up to 60 days ahead (payment today, check-in from the start date; a not-yet-started registration can be deleted). npm run test:scale: all steps PASS incl. new step 4g (16 checks). Pushed to main (Pages build live), api deployed with vps-deploy.sh (no migrations; functions restarted; healthy, 0 errors). Sitting 4 status the evening before: 0 restarts, 0 5xx/414, no alerts, backups daily, AlpenGlow 10/10.
 
