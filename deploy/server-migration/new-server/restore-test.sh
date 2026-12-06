@@ -7,7 +7,8 @@
 #   1. the newest ~/backups/<date>/ folder with this project's public.sql.gz and
 #      row-counts.txt (written by backup-nightly.sh)
 #   2. a scratch database restore_test_<date> in the project's own database container
-#   3. restore-public.sh into it (the same script a real restore uses)
+#   3. restore-public.sh into it (the same script a real restore uses), and for a project
+#      with ID_PROOFS=yes restore-photos.sh (its ID photos, from ~/backups/photos)
 #   4. every table's row count against row-counts.txt from that backup
 #   5. the scratch database dropped again, whatever happened
 # The live databases are only read from (never written to); the scratch database lives
@@ -35,12 +36,13 @@ confs=("$OPS"/projects/*.conf)
 [ "${#confs[@]}" -gt 0 ] || { say "FAIL: no project files in ~/ops/projects"; fails=1; }
 
 for conf in "${confs[@]}"; do
-  unset NAME DB_CONTAINER
+  unset NAME DB_CONTAINER ID_PROOFS
   # shellcheck disable=SC1090
   . "$conf"
   latest=""
   for d in $(ls -1d "$ROOT"/20??-??-??_???? 2>/dev/null | sort -r); do
-    if [ -s "$d/$NAME/public.sql.gz" ] && [ -s "$d/$NAME/row-counts.txt" ]; then latest="$d"; break; fi
+    if [ -s "$d/$NAME/public.sql.gz" ] && [ -s "$d/$NAME/row-counts.txt" ] \
+       && { [ "${ID_PROOFS:-}" != yes ] || [ -s "$d/$NAME/id_proofs.csv.gz" ]; }; then latest="$d"; break; fi
   done
   if [ -z "$latest" ]; then say "FAIL $NAME: no complete backup found in $ROOT"; fails=1; continue; fi
   SCRATCH="restore_test_$(date +%Y%m%d_%H%M)"
@@ -51,6 +53,15 @@ for conf in "${confs[@]}"; do
   ok=1
   out=$("$OPS/restore-public.sh" "$DB_CONTAINER" "$latest/$NAME/public.sql.gz" "$SCRATCH" 2>&1) || ok=0
   [ "$ok" = 1 ] || { say "FAIL $NAME: restore-public.sh reported unexpected errors ($(basename "$latest"))"; printf '%s\n' "$out" | tail -5 | sed 's/^/    /'; }
+  # ID photos: the dump has none; restore-photos.sh puts them back from the archive, and
+  # the row count of public.id_proofs below then checks them like any other table.
+  if [ "$ok" = 1 ] && [ "${ID_PROOFS:-}" = yes ]; then
+    if out=$("$OPS/restore-photos.sh" "$DB_CONTAINER" "$latest/$NAME" "$SCRATCH" 2>&1); then
+      say "    $NAME ID photos: $(printf '%s\n' "$out" | grep -m1 '^restored' || echo restored)"
+    else
+      ok=0; say "FAIL $NAME: restore-photos.sh failed ($(basename "$latest"))"; printf '%s\n' "$out" | tail -5 | sed 's/^/    /'
+    fi
+  fi
   # Row counts: every table of the backup's row-counts.txt, in the scratch database.
   tables=0; wrong=0
   while read -r t n; do
