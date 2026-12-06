@@ -17,7 +17,10 @@ visible, shared action and should stay opt-in every time, even though the
 VPS deploy script does not.
 
 - The backend runs on the new server `84.247.184.195` (since 2 Nov 2026);
-  `deploy/vps-deploy.sh` points there.
+  `deploy/vps-deploy.sh` points there. The server also runs Perfect Study
+  Space in its own stack (`pss-*` containers): never touch those from here.
+  Health checks, backups (with a copy in Cloudflare R2), restores and
+  automatic updates: `deploy/README.md`.
 - Always `git pull` before running `bash deploy/vps-deploy.sh`. The script
   mirrors `supabase/functions`, so any function missing from the local copy
   is removed from the server.
