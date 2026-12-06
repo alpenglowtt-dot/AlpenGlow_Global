@@ -25,8 +25,8 @@ carried to the cloud by hand (the server backup has it).
 
 ## Next step
 
-**SITTING 5 in progress (6 Dec 2026):** step 1 (clean running) DONE; now step 2 (R2 off-server
-backups), then 3 monitoring, 4 CORS + second SSH key, 5 cloud count + pause, 6 PSS CLAUDE.md,
+**SITTING 5 in progress (6 Dec 2026):** step 1 (clean running) DONE; step 2 (R2 off-server
+backups, restore from R2 PASS) DONE; now 3 monitoring, then 4 CORS + second SSH key, 5 cloud count + pause, 6 PSS CLAUDE.md,
 7 AlpenGlow docs, 8 worktrees, final report.
 
 **2-week watch** (order decided 23 Nov; Sitting 5 starts the next day):
@@ -62,6 +62,21 @@ api: unknown function -> 404, empty body -> 400; security-test.sh burst with one
 second SSH key; docs and cleanup.
 
 ## Done
+
+- **6 Dec 2026, SITTING 5 step 2: off-server backups to Cloudflare R2 - DONE.** You created bucket
+  `server-backups-agtt-pss` and a bucket-scoped API token (Object Read & Write) and typed the keys
+  on the server yourself with ~/ops/setup-r2.sh (rclone remote `r2`, ~/.config/rclone/rclone.conf
+  mode 600; keys never in the chat). Found: rclone 1.60 (Ubuntu package) does a HEAD after every
+  upload that R2 answers "501 Not Implemented" although the object is stored; fixed with
+  `no_head = true` on the remote (3 MB upload read back byte-for-byte; no 501). ~/ops/ops.env:
+  RCLONE_REMOTE="r2:server-backups-agtt-pss" (backup ops.env.bak-r2-20261206); backups now every
+  6 hours (cron 03:30/09:30/15:30/21:30 CET), each gpg-encrypted with ~/ops/backup.passphrase
+  (in your password manager since 2 Nov) before upload, 14 days kept on the server and in R2.
+  First backup 11:01 CET: ok, 2.0 MB, in R2 as 2026-12-06_1101.tar.gpg (2,016,781 bytes).
+  RESTORE FROM R2: downloaded, decrypted, unpacked in a temp folder, restore-test.sh on it:
+  PASS pss 42 tables, PASS alpenglow-global 11 tables, every row count matches; scratch databases
+  0 left, temp folder removed. Laptop: the local psslocal test stack (idle 17 h, Kong ~59% CPU)
+  stopped, data kept.
 
 - **6 Dec 2026, SITTING 5 started (scope: PSS main only; nothing of the all-phases test or the old
   server 169.58.43.191). Step 1, 12 days of running since the switch, read-only - CLEAN:** health log:
@@ -1370,7 +1385,7 @@ Settled (2 Nov):
 
 Recommended (planned 2 Nov; you set them up yourself):
 
-- [ ] Cloudflare R2 bucket for off-server backups.
+- [x] Cloudflare R2 bucket for off-server backups. (6 Dec: `server-backups-agtt-pss`, restore from R2 PASS)
 - [x] The backup passphrase in a password manager.The backup passphrase in a password manager. (24 Nov check: done by you 2 Nov)
 - [ ] An outside uptime monitor (`https://api.alpenglowglobal.com`, later
       `https://api.perfectstudyspace.in`).
