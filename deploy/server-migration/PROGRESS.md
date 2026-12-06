@@ -26,8 +26,9 @@ carried to the cloud by hand (the server backup has it).
 ## Next step
 
 **SITTING 5 in progress (6 Dec 2026):** step 1 (clean running) DONE; step 2 (R2 off-server
-backups, restore from R2 PASS) DONE; now 3 monitoring, then 4 CORS + second SSH key, 5 cloud count + pause, 6 PSS CLAUDE.md,
-7 AlpenGlow docs, 8 worktrees, final report.
+backups, restore from R2 PASS) DONE; step 4a (CORS to our own sites) DONE and deployed. You moved
+step 3 (monitoring) and step 4b (second SSH key) to the end. Now: 5 cloud count + pause (waiting
+on you), 6 PSS CLAUDE.md, 7 AlpenGlow docs, 8 worktrees, then 3 and 4b, final report.
 
 **2-week watch** (order decided 23 Nov; Sitting 5 starts the next day):
 
@@ -62,6 +63,19 @@ api: unknown function -> 404, empty body -> 400; security-test.sh burst with one
 second SSH key; docs and cleanup.
 
 ## Done
+
+- **6 Dec 2026, SITTING 5 step 4a: CORS from `*` to our own sites - DONE (PSS main 862551b, your
+  OK "push and deploy").** The api answers a browser only from https://perfect-study-space.pages.dev
+  (and its Pages preview builds), https://join.perfectstudyspace.in, https://perfectstudyspace.in,
+  https://www.perfectstudyspace.in and http://localhost:5173; it echoes that origin plus
+  `Vary: Origin`; other sites get no Access-Control-Allow-Origin. Calls without a browser (the
+  server's keep-warm) are unchanged. New test tests/scale/cors.mjs (24 checks, look-alike
+  addresses included); `npm run test:scale` all 13 steps PASS. Deployed with vps-deploy.sh
+  (functions restarted 10:22 UTC, healthy, 0 errors). Live: curl from our four sites allowed,
+  evil.example refused, keep-warm 401; in a real browser a fetch from join.perfectstudyspace.in
+  read the api's answer (401 "Invalid login credentials"), the same fetch from example.com was
+  blocked by the browser ("Failed to fetch"). Note: perfect-study-space.pages.dev does not load
+  from the laptop's network (connection reset); join.perfectstudyspace.in serves the same build.
 
 - **6 Dec 2026, SITTING 5 step 2: off-server backups to Cloudflare R2 - DONE.** You created bucket
   `server-backups-agtt-pss` and a bucket-scoped API token (Object Read & Write) and typed the keys
