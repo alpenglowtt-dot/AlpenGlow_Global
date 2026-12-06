@@ -25,12 +25,13 @@ carried to the cloud by hand (the server backup has it).
 
 ## Next step
 
-**SITTING 5 in progress (6 Dec 2026):** step 1 (clean running) DONE; step 2 (R2 off-server
-backups, restore from R2 PASS) DONE; step 4a (CORS to our own sites) DONE and deployed. You moved
-step 3 (monitoring) and step 4b (second SSH key) to the end. Step 8 (worktrees) DONE. Steps 6
-(PSS CLAUDE.md) and 7 (AlpenGlow main: deploy/README.md, CLAUDE.md) drafted, waiting for your OK
-to push; merging this branch into AlpenGlow main also waits for your OK. Still open: 5 cloud
-count + pause (waiting on you), then 3 and 4b, final report, close the migration.
+**SITTING 5 in progress (6 Dec 2026):** steps 1, 2, 4a, 6, 7 and 8 DONE; step 5 SKIPPED (the
+cloud project ozatixapvxwrwbpdxuzt is deleted; the server's backups with the R2 copy are the
+rollback base now). Both mains are up to date and pushed (PSS e87f9cf, AlpenGlow 4525328 = this
+branch merged). Still open, each with your OK: photo backups out of the 6-hourly dumps (proposed,
+waiting on you), server leftovers from the move, step 3 (monitoring), step 4b (second SSH key),
+final report, then close the migration (remove the "Server migration" CLAUDE.md section, the
+progress hook and its Stop entry on this branch, merge again).
 
 **2-week watch** (order decided 23 Nov; Sitting 5 starts the next day):
 
@@ -66,6 +67,20 @@ second SSH key; docs and cleanup.
 
 ## Done
 
+- **6 Dec 2026, SITTING 5 steps 5, 6, 7 and R2 retention (your OKs) - DONE.** Step 5 skipped:
+  you deleted the cloud project. Step 6: PSS main 37f6a38 (CLAUDE.md after the move) and e87f9cf
+  (CLAUDE.md: cloud deleted; README setup rewritten without the old default passwords; CSP no
+  longer allows *.supabase.co); Pages rebuilt, join.perfectstudyspace.in serves the new CSP, page
+  renders, api 401 on keep_warm (up). Step 7: AlpenGlow main aabe29b (deploy/README.md,
+  CLAUDE.md) + 4525328 (this branch merged; CLAUDE.md "Server migration" section and
+  progress-hook.sh kept out of main; PRODUCTION_SECURITY.md marked historical), pushed; deploy/
+  is not served by Pages (the path returns the homepage). R2: ~/ops/ops.env KEEP_OFFSITE_DAYS=20
+  (backup ops.env.bak-20261206); you add the bucket lifecycle rule "delete after 20 days" in the
+  Cloudflare dashboard. Worktrees: the four old PSS .claude/worktrees/agent-* (commit 0f0d857,
+  already in main; only .claude-flow state changed, diffs saved locally) removed with their
+  branches, and the merged local branch security/cors-own-sites deleted. Found: every *.pages.dev
+  address is reset from the laptop's network (ISP), the custom domains work; check the staff site
+  on staff phones. https://www.alpenglowglobal.com answers 522 (www record in Cloudflare).
 - **6 Dec 2026, SITTING 5 step 8: worktrees removed - DONE.** `pss-main-fixes` (fix/plain-ui-text)
   and `AlpenGlow-security` (claude/security-fixes): both clean, every commit already in origin/main;
   removed with `git worktree remove` (no force); the branches are kept. Not touched: the
