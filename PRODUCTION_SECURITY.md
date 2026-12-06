@@ -1,5 +1,11 @@
 # AlpenGlow — Production Security & Go-Live Checklist
 
+> **Historical (Supabase cloud era).** The backend has run on our own server since
+> 2 Nov 2026: deploy functions and migrations with `bash deploy/vps-deploy.sh`, not
+> `supabase functions deploy` / `supabase db push`, and secrets live in the server's
+> `.env`, not in Supabase "Secrets". See `deploy/README.md`. The security findings
+> below still describe how the code works.
+
 This document covers the security hardening applied on 2026-07-04 and the
 **manual steps you must complete** before/at deploy. Read the "Deploy order"
 section carefully — the dashboard now depends on a backend function, so the

@@ -1,0 +1,137 @@
+#!/bin/bash
+# /usr/local/sbin/server-monthly-update   (installed by ~/ops/install-auto-updates.sh, 6 Dec 2026)
+#
+#   server-monthly-update          the monthly full update. Run by server-monthly-update.timer on
+#                                  the first Sunday of each month at 04:00 India time.
+#   server-monthly-update report   the after-boot check. Run by server-update-report.service on
+#                                  every boot; emails how the server came back.
+#
+# The monthly run installs every waiting update (Docker included), waits for the containers,
+# restarts the server if an update needs it and emails a report to MAIL_TO. If it restarts the
+# server, the report is finished and sent by the after-boot check. Mail goes through AlpenGlow's
+# Resend key and verified sender, the same as ~/ops/healthcheck.sh.
+set -uo pipefail
+MAIL_TO="srivaibhav14@gmail.com"
+LOG=/var/log/server-monthly-update.log
+STATE=/var/lib/server-monthly-update        # containers: the list expected to run; pending-report
+ENVF=/home/deploy/projects/alpenglow-global/backend/.env
+mkdir -p "$STATE"
+REPORT="$STATE/report.txt"
+
+envval() { grep -E "^$2=" "$1" 2>/dev/null | head -1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//'; }
+say() { echo "$*" | tee -a "$REPORT"; }
+india() { TZ=Asia/Kolkata date -d "@${1:-$(date +%s)}" "+${2:-%H:%M}"; }
+
+send_mail() {   # $1 subject; the body is $REPORT
+  local key dom from payload code
+  key=$(envval "$ENVF" RESEND_API_KEY); dom=$(envval "$ENVF" EMAIL_FROM_DOMAIN)
+  from="onboarding@resend.dev"; [ -n "$dom" ] && from="info@$dom"
+  if [ -z "$key" ]; then echo "no Resend key in $ENVF, report not emailed"; return 1; fi
+  payload=$(SUBJECT="$1" BODYF="$REPORT" FROM="$from" TO="$MAIL_TO" HOST="$(hostname)" python3 -c '
+import json, os
+print(json.dumps({
+  "from": "Server updates <%s>" % os.environ["FROM"],
+  "to": [os.environ["TO"]],
+  "subject": os.environ["SUBJECT"],
+  "text": open(os.environ["BODYF"]).read() + "\nServer: " + os.environ["HOST"] + " (84.247.184.195)\nLog: /var/log/server-monthly-update.log\n",
+}))')
+  code=$(curl -s -o /dev/null -m 30 -w '%{http_code}' -X POST https://api.resend.com/emails \
+    -H @<(printf 'Authorization: Bearer %s\n' "$key") -H "Content-Type: application/json" -d "$payload")
+  echo "email to $MAIL_TO: Resend answered ${code:-000}"
+  case "$code" in 2??) return 0 ;; *) return 1 ;; esac
+}
+
+# Waits up to 5 minutes for every expected container to run and none to be unhealthy or starting.
+# Starts any expected container that did not come back by itself. Prints the result.
+check_apps() {
+  local expected running missing bad i problems=0 pss ag
+  expected=$(sed '/^$/d' "$STATE/containers" 2>/dev/null)
+  for i in $(seq 1 60); do
+    running=$(docker ps --format '{{.Names}}' | sort)
+    missing=$(comm -23 <(echo "$expected") <(echo "$running") | sed '/^$/d')
+    bad=$(docker ps --filter health=unhealthy --filter health=starting --format '{{.Names}}')
+    [ -z "$missing" ] && [ -z "$bad" ] && break
+    if [ "$i" = 30 ] && [ -n "$missing" ]; then docker start $missing >/dev/null 2>&1; fi
+    sleep 5
+  done
+  running=$(docker ps --format '{{.Names}}' | sort)
+  missing=$(comm -23 <(echo "$expected") <(echo "$running") | sed '/^$/d')
+  bad=$(docker ps --filter health=unhealthy --filter health=starting --format '{{.Names}}')
+  say "Containers running: $(echo "$running" | sed '/^$/d' | wc -l) (expected $(echo "$expected" | sed '/^$/d' | wc -l))"
+  [ -n "$missing" ] && { say "  NOT RUNNING: $(echo $missing)"; problems=1; }
+  [ -n "$bad" ] && { say "  NOT HEALTHY: $(echo $bad)"; problems=1; }
+  pss=$(curl -s -o /dev/null -m 15 -w '%{http_code}' -X POST https://api.perfectstudyspace.in/functions/v1/api -H 'content-type: application/json' -d '{}')
+  ag=$(curl -s -o /dev/null -m 15 -w '%{http_code}' https://api.alpenglowglobal.com/rest/v1/)
+  say "PSS api: answered ${pss:-000} ($([ "$pss" = 401 ] && echo "normal: it asks for a login" || echo "NOT NORMAL, expected 401"))"
+  say "AlpenGlow api: answered ${ag:-000} ($([ "$ag" = 401 ] && echo "normal: it asks for a key" || echo "NOT NORMAL, expected 401"))"
+  { [ "$pss" = 401 ] && [ "$ag" = 401 ]; } || problems=1
+  say "Disk: $(df -h / | awk 'NR==2{print $5" used, "$4" free"}'); memory available: $(free -h | awk '/^Mem/{print $7}')"
+  return $problems
+}
+
+monthly() {
+  : > "$REPORT"
+  say "Monthly update started $(india "" '%a %d %b %Y, %H:%M') India time"
+  docker ps --format '{{.Names}}' | sort > "$STATE/containers"
+  export DEBIAN_FRONTEND=noninteractive
+  if ! apt-get -o DPkg::Lock::Timeout=900 update -q >/dev/null; then
+    say "PROBLEM: could not download the package lists (apt-get update failed). Nothing was installed."
+    send_mail "[Server] Monthly update FAILED: package lists not downloaded"; return 1
+  fi
+  local todo
+  todo=$(apt list --upgradable 2>/dev/null | tail -n +2 | cut -d/ -f1)
+  if [ -z "$todo" ]; then
+    say "Nothing to update: every package is already current."
+  else
+    say "Updates to install: $(echo "$todo" | wc -l)"
+    say "  $(echo $todo)"
+    if apt-get -o DPkg::Lock::Timeout=900 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold \
+         -y -q --with-new-pkgs upgrade >/dev/null; then
+      say "Installed. Still waiting (phased by Ubuntu or held back): $(apt list --upgradable 2>/dev/null | tail -n +2 | wc -l)"
+    else
+      say "PROBLEM: apt-get upgrade failed; see the log."
+    fi
+  fi
+  if [ -f /var/run/reboot-required ]; then
+    say ""
+    say "A restart is needed ($(tr '\n' ' ' < /var/run/reboot-required.pkgs 2>/dev/null)); restarting now."
+    say "Apps are down for about 2-4 minutes. The check after the restart follows below."
+    touch "$STATE/pending-report"
+    systemctl reboot
+    return 0
+  fi
+  say ""
+  say "No restart needed."
+  if check_apps; then send_mail "[Server] Monthly update done: all OK"
+  else send_mail "[Server] Monthly update done: CHECK NEEDED"; fi
+}
+
+after_boot() {
+  local booted
+  booted=$(date -d "$(uptime -s)" +%s)
+  if [ -f "$STATE/pending-report" ]; then
+    rm -f "$STATE/pending-report"
+    say ""
+    say "Server restarted for the update and was back at $(india "$booted") India time (kernel $(uname -r))."
+    if check_apps; then send_mail "[Server] Monthly update done (with restart): all OK"
+    else send_mail "[Server] Monthly update done (with restart): CHECK NEEDED"; fi
+  else
+    : > "$REPORT"
+    say "The server restarted: back at $(india "$booted" '%a %d %b, %H:%M') India time (kernel $(uname -r))."
+    say "Not a monthly update: an automatic security update that needed a restart, a manual"
+    say "'sudo reboot', or a problem at the provider (Contabo)."
+    say ""
+    if check_apps; then send_mail "[Server] Restarted and back: all OK"
+    else send_mail "[Server] Restarted: CHECK NEEDED"; fi
+  fi
+  # Remember what runs now, so containers added later are expected too.
+  docker ps --format '{{.Names}}' | sort > "$STATE/containers"
+}
+
+exec >>"$LOG" 2>&1
+echo "== $(date -Is) ${1:-monthly}"
+case "${1:-monthly}" in
+  monthly) monthly ;;
+  report)  after_boot ;;
+  *) echo "usage: server-monthly-update [report]"; exit 2 ;;
+esac

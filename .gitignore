@@ -55,3 +55,7 @@ graphify-out/cache/
 # LLM pass) — rebuilt locally on every run, not shared knowledge.
 graphify-out/.graphify_build_state.json
 graphify-out/.graphify_labels.pending.json
+# Server snapshots and backups hold secrets and customer data. pull-backup.sh
+# writes outside the repo; this is the safety net if one lands here anyway.
+deploy/server-migration/20??-??-??*/
+*.SECRET.*

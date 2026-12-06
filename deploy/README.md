@@ -38,8 +38,8 @@ It needs your SSH key on `deploy@84.247.184.195` (see
 | Security updates nightly 03:30 IST; full update first Sunday 04:00 IST, with a report email | systemd timers, `~/ops/install-auto-updates.sh` |
 
 The source of every `~/ops` script, the disaster-recovery plan and the full
-record of the move are on the branch `claude/server-migration-kit`, folder
-`deploy/server-migration/` (`DISASTER-RECOVERY.md` first for a rebuild).
+record of the move are in `deploy/server-migration/` (`DISASTER-RECOVERY.md`
+first for a rebuild). Change a script there first, then copy it to the server.
 
 ## Older files in this folder
 
