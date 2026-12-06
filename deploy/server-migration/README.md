@@ -1,8 +1,11 @@
 # Server migration kit
 
-Moves the AlpenGlow backend from the old VPS (`169.58.43.191`) to a new
-server, then moves Perfect Study Space (PSS) from Supabase cloud onto the
-same server, each in its own stack so neither can affect the other.
+Moved the AlpenGlow backend from the old VPS (`169.58.43.191`) to the new
+server `84.247.184.195` (2 Nov 2026), then Perfect Study Space (PSS) from
+Supabase cloud onto the same server (23 Nov 2026), each in its own stack so
+neither can affect the other. **Both moves are finished;** this folder is now
+the server's operations kit and the record of how it was built
+(`PROGRESS.md`). For a rebuild, start with `DISASTER-RECOVERY.md`.
 
 Not in git, on purpose: snapshots, database dumps, `.env` files, certificates
 and `authorized_keys`. They hold secrets and customer data and stay in the
@@ -32,7 +35,11 @@ write into a git checkout; `.gitignore` is a second guard).
 | `new-server/stack-template/` | That slim stack: database, REST, gateway, edge functions |
 | `new-server/restore-public.sh` | Restores a dump with table permissions intact (a plain restore re-opens them) |
 | `new-server/backup-nightly.sh`, `healthcheck.sh`, `restore-test.sh`, `crontab.deploy`, `ops.env.example` | Backups (every 6 h with an off-server copy, else daily), 5-minute health checks, a weekly database-size line and a monthly restore test for every project |
-| `new-server/projects/alpenglow-global.conf` | AlpenGlow's entry for those scripts |
+| `new-server/projects/alpenglow-global.conf`, `new-server/projects/pss.conf` | Each project's entry for those scripts (PSS: alerts to its owner, keep-warm call) |
+| `new-server/setup-r2.sh` | Sets up the off-server backup copy in Cloudflare R2 (keys typed on the server, never stored in git) |
+| `new-server/install-auto-updates.sh` | Nightly security updates (03:30 IST, reboot if needed), the monthly full update (first Sunday, 04:00 IST) and its report email |
+| `new-server/server-monthly-update` | The monthly full update and after-reboot report that the units above run (installed as `/usr/local/sbin/server-monthly-update`) |
+| `new-server/update-server.sh` | Manual full update: clears a stuck apt job, sets timeouts, upgrades, checks the containers |
 | `new-server/alpenglow/docker-compose.limits.yml` | Memory caps and two Kong workers for the AlpenGlow stack |
 | `new-server/nginx/` | AlpenGlow's site file, and the template `add-project.sh` uses |
 | `new-server/security-test.sh` | Outside-in test of what the internet can reach |
@@ -63,8 +70,9 @@ Not covered by a sandbox: firewall, sshd, swap, automatic patches, real
 certificates and DNS. Phase 2 on the new server is still the real test, and
 DNS moves only after it passes.
 
-## Still to do in this repo
+## After the moves
 
-After the AlpenGlow cutover: update `deploy/README.md`, `deploy/vps-deploy.sh`
-(`VPS_HOST`), `scripts/setup-new-laptop.sh` and the deploy section of
-`CLAUDE.md` to the new server (runbook, Phase 5 and "After cutover").
+Done: `deploy/vps-deploy.sh`, `scripts/setup-new-laptop.sh`, `deploy/README.md`
+and the deploy section of `CLAUDE.md` point to the new server. The kit copies of
+the ops scripts match the server's `~/ops` (checked 6 Dec 2026); change them here
+first, then copy them to the server.
