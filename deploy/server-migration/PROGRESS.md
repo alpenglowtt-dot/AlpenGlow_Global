@@ -27,8 +27,10 @@ carried to the cloud by hand (the server backup has it).
 
 **SITTING 5 in progress (6 Dec 2026):** step 1 (clean running) DONE; step 2 (R2 off-server
 backups, restore from R2 PASS) DONE; step 4a (CORS to our own sites) DONE and deployed. You moved
-step 3 (monitoring) and step 4b (second SSH key) to the end. Now: 5 cloud count + pause (waiting
-on you), 6 PSS CLAUDE.md, 7 AlpenGlow docs, 8 worktrees, then 3 and 4b, final report.
+step 3 (monitoring) and step 4b (second SSH key) to the end. Step 8 (worktrees) DONE. Steps 6
+(PSS CLAUDE.md) and 7 (AlpenGlow main: deploy/README.md, CLAUDE.md) drafted, waiting for your OK
+to push; merging this branch into AlpenGlow main also waits for your OK. Still open: 5 cloud
+count + pause (waiting on you), then 3 and 4b, final report, close the migration.
 
 **2-week watch** (order decided 23 Nov; Sitting 5 starts the next day):
 
@@ -63,6 +65,15 @@ api: unknown function -> 404, empty body -> 400; security-test.sh burst with one
 second SSH key; docs and cleanup.
 
 ## Done
+
+- **6 Dec 2026, SITTING 5 step 8: worktrees removed - DONE.** `pss-main-fixes` (fix/plain-ui-text)
+  and `AlpenGlow-security` (claude/security-fixes): both clean, every commit already in origin/main;
+  removed with `git worktree remove` (no force); the branches are kept. Not touched: the
+  pss-all-phases worktrees (out of scope) and four old agent worktrees inside PSS
+  `.claude/worktrees` (all at 0f0d857, already in main; yours to remove if you like).
+  Step 7 part: the five ops files made this sitting (install-auto-updates.sh,
+  server-monthly-update, update-server.sh, setup-r2.sh with no_head, projects/pss.conf) added to
+  the kit (adcaa3e); all other kit scripts match the server's ~/ops byte for byte.
 
 - **6 Dec 2026, SITTING 5 step 4a: CORS from `*` to our own sites - DONE (PSS main 862551b, your
   OK "push and deploy").** The api answers a browser only from https://perfect-study-space.pages.dev
